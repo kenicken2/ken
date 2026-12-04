@@ -47,6 +47,9 @@
   /* 움직임 */
   --ease-out: cubic-bezier(0.1, 0.9, 0.2, 1);
   --tile-in: 1.4s;          /* 타일 하나가 날아 들어오는 시간 */
+  --press-scale: 0.96;      /* 타일을 눌렀을 때 작아지는 정도 */
+  --press-depth: 800px;     /* 기울기 원근감 (작을수록 입체감이 강함) */
+  --splash-size: min(24vmin, 180px); /* 타일이 열릴 때 가운데 아이콘 크기 */
 }
 
 /* 타일 색 이름 → 실제 색 */
@@ -264,17 +267,17 @@ body.go .start { pointer-events: auto; }
 .small .label { display: none; }
 
 /* 글자만 있는 타일 (Under Construction) */
-.tile .big,
-.tile .sub {
+.big,
+.sub {
   position: absolute;
   left: calc(var(--cell) * 0.2);
 }
-.tile .big {
+.big {
   top: calc(var(--cell) * 0.25);
   font-size: calc(var(--cell) * 0.36);
   font-variation-settings: var(--font-bold);
 }
-.tile .sub {
+.sub {
   bottom: calc(var(--cell) * 0.2);
   font-size: calc(var(--cell) * 0.22);
   font-variation-settings: var(--font-regular);
@@ -364,9 +367,65 @@ body.landed .start-foot {
 }
 
 
+/* 타일 누르기: 누른 쪽으로 기울어짐 (script.js 가 --rx, --ry 를 넣어줌)
+   .in 은 등장 애니메이션이 끝난 타일 (그래야 transform 을 쓸 수 있음) */
+body.go .tile.in {
+  animation: none;
+  opacity: 1;
+  transform-origin: center;
+  transform: perspective(var(--press-depth)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--s, 1));
+  transition: transform 0.35s var(--ease-out);
+}
+body.go .tile.in.pressed {
+  --s: var(--press-scale);
+  transition-duration: 0.12s;
+}
+
+
+/* 타일 열기: 타일이 뒤집히며 화면 전체로 커짐 (script.js 가 .launch 를 만들어 움직임)
+   앞면 = 타일 모습, 뒷면 = 타일 색 + 큰 아이콘 */
+.launch {
+  position: fixed;
+  z-index: 20;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.launch .face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.launch .back {
+  transform: rotateY(180deg);
+}
+.launch .splash-ico {
+  width: var(--splash-size);
+  height: var(--splash-size);
+}
+.launch .splash-text {
+  padding: 0 1em;
+  font-size: calc(var(--splash-size) * 0.3);
+  font-variation-settings: var(--font-bold);
+  text-align: center;
+}
+
+/* 타일이 열리는 동안 나머지 시작 화면은 뒤로 물러나며 사라짐 */
+body.launching .start {
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 0.35s ease, transform 0.6s var(--ease-out);
+}
+
+
 /* ========== 9. 움직임 줄이기 설정 ========== */
 @media (prefers-reduced-motion: reduce) {
   body.go .tile:not(.logo-tile) { animation: none; opacity: 1; }
+  body.go .tile.in { --rx: 0deg !important; --ry: 0deg !important; }
   body.go .start-title,
   body.go .account,
   body.go .logo-tile .tile-bg { transition: none; }

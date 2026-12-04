@@ -4,7 +4,9 @@
    2. 준비 (요소 찾기, 아이콘 넣기, 프로필 로고)
    3. 로딩 선 그리기
    4. 시작 화면으로 전환
-   5. 실행
+   5. 타일 누르기 (윈도우 8 기울기)
+   6. 타일 열기 (뒤집히며 확대 → 링크 이동)
+   7. 실행
    ========================================================= */
 
 
@@ -21,11 +23,16 @@ const SETTINGS = {
   tileStart: 0.35, // 날아가기 시작하고 이 비율만큼 지나면 타일들이 들어오기 시작
   tileStagger: 0.45, // 타일이 왼쪽 → 오른쪽으로 퍼지는 간격 (ms / px, 클수록 천천히 퍼짐)
   logoBgAt: 0.55,  // 날아가는 시간 중 이 비율쯤 로고 타일 배경이 나타남
+
+  pressTilt: 12,   // 타일을 누를 때 기울어지는 최대 각도 (도)
+  launch: 750,     // 타일이 뒤집히며 화면 전체로 커지는 시간 (ms)
+  launchHold: 500, // 주소가 "#" 인 타일: 다 열린 뒤 이만큼 있다가 다시 닫힘 (ms)
 };
 
 
 /* ========== 2. 준비 ========== */
 const $ = sel => document.querySelector(sel);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const stage = $(".stage");
 const svg = stage.querySelector("svg");
@@ -163,6 +170,9 @@ function startFly() {
 
 // 도착: 로고를 타일 안으로 옮겨 넣고 로딩 화면 정리
 function land() {
+  startScreen.querySelectorAll(".tile").forEach(tile => {
+    if (tile.classList.contains("logo-tile") || reduceMotion) tile.classList.add("in");
+  });
   slot.appendChild(svg);
   stage.remove();
   caption.remove();
@@ -172,7 +182,131 @@ function land() {
 }
 
 
-/* ========== 5. 실행 ========== */
+/* ========== 5. 타일 누르기 (윈도우 8 기울기) ========== */
+// 누른 지점 쪽이 안으로 눌리듯 기울어짐. 가운데를 누르면 그냥 살짝 작아짐.
+startScreen.querySelectorAll(".tile").forEach(tile => {
+  // 등장 애니메이션이 끝나야 기울기를 줄 수 있음
+  tile.addEventListener("animationend", () => tile.classList.add("in"));
+
+  const release = () => {
+    tile.classList.remove("pressed");
+    tile.style.removeProperty("--rx");
+    tile.style.removeProperty("--ry");
+  };
+
+  tile.addEventListener("pointerdown", e => {
+    if (!tile.classList.contains("in")) return;
+    const r = tile.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;  // -0.5(왼쪽) ~ 0.5(오른쪽)
+    const y = (e.clientY - r.top) / r.height - 0.5;  // -0.5(위)   ~ 0.5(아래)
+    // 큰 타일일수록 덜 기울어짐
+    const k = SETTINGS.pressTilt * 2 * Math.min(1, 160 / Math.max(r.width, r.height));
+    tile.style.setProperty("--ry", `${x * k}deg`);
+    tile.style.setProperty("--rx", `${-y * k}deg`);
+    tile.classList.add("pressed");
+  });
+  tile.addEventListener("pointerup", release);
+  tile.addEventListener("pointerleave", release);
+  tile.addEventListener("pointercancel", release);
+});
+
+
+/* ========== 6. 타일 열기 (뒤집히며 확대 → 링크 이동) ========== */
+let launching = false;
+
+function launchTile(tile) {
+  const href = tile.getAttribute("href");
+  const hasLink = href && href !== "#";
+  launching = true;
+
+  // 타일 색과 글자색 (로고 타일은 배경이 .tile-bg 에 있음)
+  const bg = getComputedStyle(tile.querySelector(".tile-bg") || tile).backgroundColor;
+  const fg = getComputedStyle(tile).color;
+
+  // 앞면: 타일 모습 그대로 복사
+  const front = document.createElement("div");
+  const keep = [...tile.classList].filter(c => !["tile", "in", "pressed"].includes(c));
+  front.className = ["face", "front", ...keep].join(" ");
+  tile.childNodes.forEach(n => front.appendChild(n.cloneNode(true)));
+  front.querySelector(".tile-bg")?.remove();
+
+  // 뒷면: 타일 색 + 가운데 큰 아이콘 (아이콘이 없으면 타일 글자)
+  const back = document.createElement("div");
+  back.className = "face back";
+  const icon = tile.querySelector(".ico, .slot svg");
+  if (icon) {
+    const big = icon.cloneNode(true);
+    big.classList.add("splash-ico");
+    back.appendChild(big);
+  } else {
+    const text = document.createElement("span");
+    text.className = "splash-text";
+    text.textContent = (tile.querySelector(".big, .label") || tile).textContent.trim();
+    back.appendChild(text);
+  }
+
+  [front, back].forEach(face => {
+    face.style.background = bg;
+    face.style.color = fg;
+    face.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+  });
+
+  const box = document.createElement("div");
+  box.className = "launch";
+  box.append(front, back);
+  document.body.appendChild(box);
+
+  tile.style.visibility = "hidden";
+  document.body.classList.add("launching");
+
+  const r = tile.getBoundingClientRect();
+  const anim = box.animate([
+    { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
+      transform: "perspective(2000px) rotateY(0deg)" },
+    { left: "0px", top: "0px", width: `${innerWidth}px`, height: `${innerHeight}px`,
+      transform: "perspective(2000px) rotateY(180deg)" },
+  ], { duration: SETTINGS.launch, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" });
+
+  anim.onfinish = () => {
+    if (hasLink) {
+      location.href = tile.href;
+      return;
+    }
+    // 주소가 아직 "#" 이면 잠깐 보여 주고 거꾸로 닫힘
+    setTimeout(() => {
+      document.body.classList.remove("launching");
+      anim.onfinish = resetLaunch;
+      anim.reverse();
+    }, SETTINGS.launchHold);
+  };
+}
+
+// 열기 효과 정리 (닫힌 뒤, 또는 링크 페이지에서 뒤로 가기로 돌아왔을 때)
+function resetLaunch() {
+  document.querySelectorAll(".launch").forEach(el => el.remove());
+  document.body.classList.remove("launching");
+  startScreen.querySelectorAll(".tile").forEach(t => (t.style.visibility = ""));
+  launching = false;
+}
+addEventListener("pageshow", e => { if (e.persisted) resetLaunch(); });
+
+startScreen.querySelectorAll(".tile").forEach(tile => {
+  tile.addEventListener("click", e => {
+    // 새 탭 열기(Ctrl/⌘ 클릭, target="_blank")는 브라우저 기본 동작 그대로
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (tile.target === "_blank") return;
+    e.preventDefault();
+    if (launching || !tile.classList.contains("in")) return;
+    if (reduceMotion) {
+      if (tile.getAttribute("href") !== "#") location.href = tile.href;
+      return;
+    }
+    launchTile(tile);
+  });
+});
+
+
+/* ========== 7. 실행 ========== */
 let t0 = null;
 let flying = false;
 
@@ -202,7 +336,7 @@ function miniFrame(now) {
   requestAnimationFrame(miniFrame);
 }
 
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (reduceMotion) {
   // 움직임 줄이기 설정이면 바로 시작 화면 (작은 로고는 다 그려진 채로 멈춤)
   startScreen.removeAttribute("aria-hidden");
   document.body.classList.add("go");
