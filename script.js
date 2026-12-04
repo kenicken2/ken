@@ -268,10 +268,13 @@ function launchTile(tile) {
   ], { duration: SETTINGS.launch, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" });
 
   anim.onfinish = () => {
-    if (hasLink) {
-      location.href = tile.href;
+    if (isWebLink(tile)) {
+      // 클릭할 때 미리 만들어 둔 기록 칸을 링크 페이지로 바꿔치기 (아래 click 참고)
+      location.replace(tile.href);
       return;
     }
+    // 메일(mailto:) 등은 메일 앱만 열리고 페이지는 그대로이므로 실행 후 다시 닫음
+    if (hasLink) location.href = tile.href;
     // 주소가 아직 "#" 이면 잠깐 보여 주고 거꾸로 닫힘
     setTimeout(() => {
       document.body.classList.remove("launching");
@@ -279,6 +282,12 @@ function launchTile(tile) {
       anim.reverse();
     }, SETTINGS.launchHold);
   };
+}
+
+// http(s) 주소로 가는 타일인지 ("#", 비어 있음, mailto: 등은 제외)
+function isWebLink(tile) {
+  const href = tile.getAttribute("href");
+  return !!href && href !== "#" && /^https?:/.test(tile.href);
 }
 
 // 열기 효과 정리 (닫힌 뒤, 또는 링크 페이지에서 뒤로 가기로 돌아왔을 때)
@@ -297,10 +306,16 @@ startScreen.querySelectorAll(".tile").forEach(tile => {
     if (tile.target === "_blank") return;
     e.preventDefault();
     if (launching || !tile.classList.contains("in")) return;
+    const href = tile.getAttribute("href");
     if (reduceMotion) {
-      if (tile.getAttribute("href") !== "#") location.href = tile.href;
+      if (href && href !== "#") location.href = tile.href;
       return;
     }
+    // 뒤로 가기 문제 방지:
+    // 애니메이션이 끝난 뒤에 이동하면 브라우저가 "사용자가 누른 이동"으로 보지 않아
+    // 뒤로 가기를 눌렀을 때 이 사이트를 건너뛰는 경우가 있음.
+    // 그래서 클릭한 순간에 기록 칸을 하나 만들어 두고, 애니메이션이 끝나면 그 칸을 링크로 바꿔치기함.
+    if (isWebLink(tile)) history.pushState(null, "", location.href);
     launchTile(tile);
   });
 });
