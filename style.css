@@ -22,7 +22,7 @@
 
   /* 타일 색 (index.html 에서 class 이름으로 사용) */
   --tile-black: #111111;
-  --tile-deep: #0063c6;
+  --tile-deep: #0063c6; 
   --tile-white: #ffffff;
   --tile-glass: rgba(255, 255, 255, 0.18);
   --tile-logo: #0063c6;     /* 로고가 들어가는 타일 */
@@ -232,6 +232,12 @@ body.go .start { pointer-events: auto; }
   overflow: hidden;
   color: inherit;
   text-decoration: none;
+}
+
+/* 키보드(Tab)로 이동할 때 선택된 타일 표시 */
+.tile:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 
 /* 아이콘 (script.js 가 data-icon 을 보고 넣어줌) */
