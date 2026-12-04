@@ -1,7 +1,7 @@
 /* =========================================================
    목차
    1. 설정값  ← 속도·바퀴 수는 여기서만 바꾸면 됨
-   2. 준비 (요소 찾기, 아이콘 넣기)
+   2. 준비 (요소 찾기, 아이콘 넣기, 프로필 로고)
    3. 로딩 선 그리기
    4. 시작 화면으로 전환
    5. 실행
@@ -48,11 +48,24 @@ const FLY = T_DRAW;               // 마지막 선을 다 그리는 순간 = 로
 // 선이 겹치는 순간에는 두 개가 동시에 필요하므로 하나 더 복제해서 번갈아 사용
 const outlineA = $("#outline");
 outlineA.setAttribute("d", shape.getAttribute("d"));
-const outlineB = outlineA.cloneNode(true);
-outlineB.removeAttribute("id");
-outlineA.after(outlineB);
-const lines = [outlineA, outlineB];
-const len = outlineA.getTotalLength();
+
+// 프로필 자리에 들어갈 작은 로고: 큰 로고를 복제 (그림자 필터는 원본 것을 같이 씀)
+const miniSvg = svg.cloneNode(true);
+miniSvg.querySelector("defs").remove();
+miniSvg.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+miniSvg.setAttribute("aria-hidden", "true");
+$("#accountPic").appendChild(miniSvg);
+
+// 선 두 개(겹칠 때 번갈아 사용)를 준비
+function makeLines(first) {
+  const second = first.cloneNode(true);
+  second.removeAttribute("id");
+  first.after(second);
+  return { lines: [first, second], len: first.getTotalLength() };
+}
+const main = makeLines(outlineA);
+const mini = makeLines(miniSvg.querySelector(".outline"));
+const [outlineB] = main.lines.slice(1);
 
 // 타일 아이콘·이름 넣기: <div class="tile" data-icon="user">About</div>
 document.querySelectorAll(".tile").forEach(tile => {
@@ -92,9 +105,9 @@ const EASE_CSS = "cubic-bezier(0.4, 0, 0.2, 1)";
 const ease = cubicBezier(0.4, 0, 0.2, 1);
 const clamp01 = v => Math.min(1, Math.max(0, v));
 
-// 선 하나가 출발한 지 u(ms) 지났을 때의 모습을 그림
+// 선 하나가 출발한 지 u(ms) 지났을 때의 모습을 그림 (len: 경로 길이)
 // final 이면 다 그린 상태에서 멈추고 풀리지 않음 (마지막 반바퀴)
-function render(el, u, final = false) {
+function render(el, len, u, final = false) {
   if (final) u = Math.min(u, T_DRAW);
   if (u < 0 || u > RUN) {
     el.style.visibility = "hidden";
@@ -154,7 +167,7 @@ function land() {
   stage.remove();
   caption.remove();
   document.body.classList.add("landed");
-  render(outlineA, T_DRAW, true); // 선까지 다 그려진 상태로 고정
+  render(outlineA, main.len, T_DRAW, true); // 선까지 다 그려진 상태로 고정
   outlineB.style.visibility = "hidden";
 }
 
@@ -169,8 +182,8 @@ function frame(now) {
   const k = Math.min(Math.floor(t / PERIOD), FINAL); // 지금 몇 번째 선인지
 
   // 현재 선(k)과 아직 풀리고 있을 수 있는 직전 선(k-1)을 각각 그림
-  render(lines[k % 2], t - k * PERIOD, k === FINAL);
-  render(lines[(k + 1) % 2], t - (k - 1) * PERIOD);
+  render(main.lines[k % 2], main.len, t - k * PERIOD, k === FINAL);
+  render(main.lines[(k + 1) % 2], main.len, t - (k - 1) * PERIOD);
 
   if (!flying && t >= FLY_AT) {
     flying = true;
@@ -181,11 +194,21 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// 프로필 자리의 작은 로고: 끝없이 반복
+function miniFrame(now) {
+  const k = Math.floor(now / PERIOD);
+  render(mini.lines[k % 2], mini.len, now - k * PERIOD);
+  render(mini.lines[(k + 1) % 2], mini.len, now - (k - 1) * PERIOD);
+  requestAnimationFrame(miniFrame);
+}
+
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  // 움직임 줄이기 설정이면 바로 시작 화면
+  // 움직임 줄이기 설정이면 바로 시작 화면 (작은 로고는 다 그려진 채로 멈춤)
   startScreen.removeAttribute("aria-hidden");
   document.body.classList.add("go");
   land();
+  render(mini.lines[0], mini.len, T_DRAW, true);
 } else {
   requestAnimationFrame(frame);
+  requestAnimationFrame(miniFrame);
 }

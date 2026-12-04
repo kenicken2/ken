@@ -26,6 +26,7 @@
   --tile-white: #ffffff;
   --tile-glass: rgba(255, 255, 255, 0.18);
   --tile-logo: #0063c6;     /* 로고가 들어가는 타일 */
+  --foot-bg: rgba(0, 0, 0, 0.2); /* 왼쪽 아래 문구 줄 배경 */
 
   /* 로고 */
   --line-width: 67.71px;    /* 흰 선 두께 (원본 SVG 기준) */
@@ -158,28 +159,43 @@ body.go .start { pointer-events: auto; }
   font-size: calc(var(--cell) * 0.3);
   font-variation-settings: var(--font-regular);
 }
+/* 프로필 자리: 로고 선 애니메이션 */
 .account-pic {
-  width: calc(var(--cell) * 0.55);
+  width: calc(var(--cell) * 0.75);
   aspect-ratio: 1;
-  background: #000;
 }
-
-.apps-arrow {
-  position: fixed;
-  left: var(--side);
-  bottom: calc(var(--cell) * 0.3);
-  width: calc(var(--cell) * 0.4);
-  aspect-ratio: 1;
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  border-radius: 50%;
-}
-.apps-arrow svg {
+.account-pic svg {
   display: block;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2;
+  overflow: visible;
+}
+
+/* 왼쪽 아래: 빈 동그라미 + 문구 */
+.start-foot {
+  --foot-pad: calc(var(--cell) * 0.3); /* 위아래 간격 (같은 값으로 맞춤) */
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--cell) * 0.2);
+  padding: var(--foot-pad) var(--side);
+  background: var(--foot-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px); /* 뒤로 지나가는 타일을 살짝 흐리게 */
+}
+.foot-circle {
+  width: calc(var(--cell) * 0.4);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+}
+.foot-text {
+  font-size: calc(var(--cell) * 0.22);
+  font-variation-settings: var(--font-regular);
 }
 
 
@@ -290,7 +306,7 @@ body.landed .logo-tile {
 .start-title,
 .account,
 .logo-tile .tile-bg,
-.apps-arrow {
+.start-foot {
   opacity: 0;
 }
 
@@ -335,10 +351,10 @@ body.go .logo-tile .tile-bg {
   transform: none;
 }
 
-/* 아래 화살표: 안착 후 나타남 */
-body.landed .apps-arrow {
+/* 왼쪽 아래 문구: 안착 후 나타남 */
+body.landed .start-foot {
   transition: opacity 0.6s ease 0.3s;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 
