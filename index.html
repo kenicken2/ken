@@ -88,10 +88,14 @@
       </section>
 
       <section class="group" style="--cols: 4">
-        <a class="tile wide deep"    data-icon="pen" href="#">Blog</a>
+        <!-- 시계: 시간·날짜는 script.js 가 채움 (글씨는 Under Construction 타일과 같은 모양) -->
+        <div class="tile wide glass clock">
+          <span class="big" id="clockTime">--:--</span>
+          <span class="sub" id="clockDate"></span>
+        </div>
         <a class="tile medium white" data-icon="image" href="#">Photos</a>
         <a class="tile medium black" data-icon="music" href="#">Music</a>
-        <a class="tile wide glass"   data-icon="note" href="#">Notes</a>
+        <a class="tile wide deep"    data-icon="pen" href="#">Blog</a>
         <a class="tile medium black" data-icon="star" href="#">Favorites</a>
         <a class="tile medium deep"  data-icon="gear" href="#">Settings</a>
       </section>

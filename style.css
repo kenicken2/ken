@@ -283,6 +283,13 @@ body.go .start { pointer-events: auto; }
   font-variation-settings: var(--font-regular);
 }
 
+/* 시계 타일: 시간만 크게 (글씨 모양은 .big 그대로) */
+.clock .big {
+  top: calc(var(--cell) * 0.15);
+  font-size: calc(var(--cell) * 0.8); /* 숫자를 키우면 시간이 더 커짐 */
+  line-height: 1;
+}
+
 
 /* ========== 7. 시작 화면 - 로고 타일 ========== */
 .logo-tile {

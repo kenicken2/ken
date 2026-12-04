@@ -6,7 +6,8 @@
    4. 시작 화면으로 전환
    5. 타일 누르기 (윈도우 8 기울기)
    6. 타일 열기 (뒤집히며 확대 → 링크 이동)
-   7. 실행
+   7. 시계 타일
+   8. 실행
    ========================================================= */
 
 
@@ -321,7 +322,22 @@ startScreen.querySelectorAll(".tile").forEach(tile => {
 });
 
 
-/* ========== 7. 실행 ========== */
+/* ========== 7. 시계 타일 ========== */
+const clockTime = $("#clockTime");
+const clockDate = $("#clockDate");
+
+function updateClock() {
+  const now = new Date();
+  // 예: 16:28 / 12월 4일 금요일
+  clockTime.textContent = now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  clockDate.textContent = now.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+  // 다음 분이 바뀌는 순간에 맞춰 다시 갱신
+  setTimeout(updateClock, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+}
+if (clockTime) updateClock();
+
+
+/* ========== 8. 실행 ========== */
 let t0 = null;
 let flying = false;
 
